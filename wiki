@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Rolling History Wiki</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Microsoft Yahei",sans-serif;}
+body{background:#f8f9fa;color:#222;padding:20px;line-height:1.6;}
+.search-wrap{
+    max-width:900px;
+    margin:0 auto 20px;
+    padding:16px;
+    background:#fff;
+    border:1px solid #ddd;
+    border-radius:4px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+}
+#search-input{
+    flex:1;
+    padding:8px 12px;
+    border:1px solid #ccc;
+    border-radius:4px;
+    font-size:15px;
+}
+#search-btn{
+    padding:8px 16px;
+    background:#0066cc;
+    color:#fff;
+    border:none;
+    border-radius:4px;
+    cursor:pointer;
+}
+#search-btn:hover{
+    background:#004499;
+}
+.search-result{
+    max-width:900px;
+    margin:0 auto 20px;
+    background:#fff;
+    border:1px solid #ddd;
+    border-radius:4px;
+    padding:12px 16px;
+    display:none;
+}
+.search-result h4{
+    margin-bottom:8px;
+}
+.search-item{
+    padding:6px 0;
+    cursor:pointer;
+    color:#0066cc;
+    text-decoration:underline;
+    display:flex;
+    gap:8px;
+    align-items:center;
+}
+.search-item:hover{
+    color:#004499;
+}
+.search-tag{
+    font-size:12px;
+    padding:2px 6px;
+    border-radius:3px;
+    color:#fff;
+}
+.tag-version{background:#0066cc;}
+.tag-level{background:#22aa44;}
+.tag-author{background:#dd6622;}
+.wiki-header{
+    max-width:900px;
+    margin:0 auto 20px;
+    padding:16px;
+    background:#fff;
+    border:1px solid #ddd;
+    border-radius:4px;
+}
+.wiki-header h2{margin:0 0 8px;font-size:20px;}
+.wiki-header h3{margin:10px 0 6px;font-size:18px;}
+.wiki-header p{margin:4px 0;font-size:15px;}
+.wiki-tree{max-width:900px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:4px;}
+.tree-item{border-bottom:1px solid #eee;}
+.tree-title{padding:10px 15px;cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none;}
+.tree-title:hover{background:#f0f5ff;}
+.arrow{color:#666;width:18px;text-align:center;transition:.2s;}
+.tree-child{padding-left:25px;display:none;background:#fdfdfd;}
+.tree-child.open{display:block;}
+.log-block{padding:8px 15px 12px 40px;color:#333;white-space:pre-line;font-size:15px;}
+.tips-red{
+    padding:10px 15px 8px 40px;
+    color:#ff2222;
+    font-weight:bold;
+    font-size:15px;
+}
+.level-1 .tree-title{font-size:18px;font-weight:bold;}
+.level-2 .tree-title{font-size:16px;color:#224;}
+.level-3 .tree-title{font-size:15px;color:#335;}
+.level-4 .tree-title{font-size:14px;color:#446;}
+#ver-101alpha{
+    scroll-margin-top: 20px;
+}
+.anchor-link{
+    color:#0066cc;
+    cursor:pointer;
+    text-decoration:underline;
+}
+.anchor-link:hover{
+    color:#004499;
+}
+.static-topic{
+    max-width:900px;
+    margin:20px auto;
+    padding:16px;
+    background:#fff;
+    border:1px solid #ddd;
+    border-radius:4px;
+}
+.static-topic hr{
+    margin:12px 0;border:none;border-top:1px solid #eee;
+}
+.static-topic p {
+    font-size:15px;
+}
+</style>
+</head>
+<body>
+<div class="search-wrap">
+    <input id="search-input" placeholder="输入版本/关卡/制作者进行检索">
+    <button id="search-btn">搜索</button>
+</div>
+<div class="search-result" id="result-box"></div>
+<div class="wiki-header">
+    <h2>欢迎来到这个完全公开的Wiki，Rolling History Wiki</h2>
+    <p>这里致力于收集一切和RHI的RS饭制有关的信息。任何人都可以为Wiki作出贡献！</p>
+    <p>QQ官方群聊:1036418511</p>
+    <hr style="margin:12px 0;border:none;border-top:1px solid #eee;">
+    <h3>最新版本</h3>
+    <p>Android：<span class="anchor-link" onclick="scrollToVersion()">1.0.1Alpha(目前)</span></p>
+</div>
+<div class="static-topic">
+    <h2>我们需要怎么做</h2>
+    <hr>
+    <p>1.页面名词说明：页面折叠目录为树状图，可点击展开/收起；最里层最小分类为树状顶节点，下方固定文字板块为静态专题。</p>
+    <p>2.基础操作：点击树状标题即可展开对应内容，蓝色带下划线文字可快速跳转对应版本记录。</p>
+    <p>3.申请修改/新增Wiki内容：进入官方QQ群，@执行提交申请，格式：/(Override/InputIn) (tree/static) (路径或填在哪里和哪里之间) (修改内容，要用InputIn就不写) (内容)，Override，static同Java，分别意思为(你想要)重写(修改)和静态(专题)，InputIn指的是(你想要)新增内容，tree指的是(你想要)添加的是树状图，若是树状图，则写路径，格式"/分区/小分区……/树状顶节点"，若是静态专题，则说"在xx和xx之间"，最后的内容即是你要添加的内容或重写的内容，不要手动在html内添加(反正也被加密了)</p>
+</div>
+<div class="wiki-tree" id="tree-root">
+  <div class="tree-item level-1">
+    <div class="tree-title" onclick="toggle(this)">
+      <span class="arrow">→</span>
+      <span>历史</span>
+    </div>
+    <div class="tree-child">
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>非APK版本</span>
+        </div>
+        <div class="tree-child">
+          <div class="tips-red">tips:早期版本几乎未被记载，这里只挑取最有意义性的版本!!!这里的一套命名规则中，4=for</div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.14rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2024.9.17
+更新日志：添加了若干关卡，饭制命名还未定义</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.8.54rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2024.10.6
+更新日志：内测几乎结束，饭制命名为Rolling Fly Disco</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>1.04rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2025.2.10
+更新日志：正式进入正式版</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>1.0.44rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2025.4.1 8:00
+更新日志：加入了一个新的关卡，以及愚人节关卡“尽请期待”和“Realms(但是没了障碍物)”，且Realms(但是没了障碍物)永久保留了起来</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>2.0.04rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2025.9.17 00:00
+更新日志：加入了1周年的主题关卡</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>2.0.44rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2025.12.25
+更新日志：将饭制重命名为大家熟知的Rolling History</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>2.1.04rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2026.4.1 20:00
+更新日志：新增了愚人节，但是未必永久保留，且未做完</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>2.1.14rsr</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">────────────
+更新时间：2026.4.11
+更新日志：愚人节进行了重置，画了一个饼，现在都没有被实现，也是最后一个4rsr的版本，由此，.zip与.7z的时代完全结束了</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>早期测试版</span>
+        </div>
+        <div class="tree-child">
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.1正式上线</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">0.0.1正式上线
+────────────
+更新:所有关卡结构构建成功，有部分内容未删除，将Stereo Madness复刻1%</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.3</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新star，修改了部分bug，删除了不必要文件，更新了部分贴图</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.4</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新了三个关卡的封面</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.5</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">───────────
+添加了许多关卡封面，更新了新关卡“空虚”</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.5_1</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">───────────
+2026.4.21 修改了关卡顺序，顺便放学了(作业有点多)!</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.6</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">───────────
+更新了新关卡“旅程”</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.6_1</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">───────────
+修复了一些已知问题</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.7</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">───────────
+更新了关卡“windy landscape”</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.7_1</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">───────────
+更新了部分关卡的封面</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.7_2</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">───────────
+更新了关卡“海啸（差分）”</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.0.7_2_1</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">更新修改了贴图，修复了已知bug</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.0</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新了全部关卡的封面</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.1</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新了全部关卡的封面，更新了新关卡TTTTTONE！</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.2</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新了新关卡Blasting Highway</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.3</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新了新关卡“元旦”</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.4</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新了周赛(2026.4.27-2026.5.2)，周赛关卡***，且使用了360加固(我也不知道有什么用)
+(途中紧急删除了360加固)</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.5</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">──────────
+更新了新关卡“Monster”“Live fast”“Alone IIII”“物理(差分)”
+更新了软件的新封面，不再是此前的梦之队封面</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.6</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.复刻了2/64。
+2.修改了部分已知bug</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.7</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.复刻了部分贴图
+2.更新了新关卡“Plume”“除夕（差分）”“凌夏”“律动城市”
+3.更新了最新周赛(今天提前发周赛)
+4.非常抱歉，关卡封面图的比例，我们会继续修改的</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.8</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了关卡welcome to rolling history
+2.调整了部分关卡的星级
+3.调整了关卡“凌夏”的部分地形问题
+注：从本次更新起，我们饭制暂时不会收录新关</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.1.9</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新周赛
+2.调整了部分关卡的贴图</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.0</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了新关卡“晴”
+2.调整了部分关卡的星级
+3.修改了关卡“star”中的部分地形错误</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.0-update_2</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了新关卡“晴”
+2.修改了关卡“star”中的部分地形错误
+3.修改了部分贴图</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.1-update_1</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新周赛
+2.修改了部分贴图</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.2</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新关卡“NO ONE YES MAN”
+2.修改了部分贴图</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.3</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新关卡“炎夏狂欢”“Crystallize”
+2.更新了wl的最新版本
+3.修改了部分贴图</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.4</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新周赛
+2.修改了部分贴图</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.5</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了新关卡“Back To Beautiful”“梦 蚀”</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.6</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新关卡：“Welcome to rolling history2”
+2.修复了“welcome to rolling history”中的穿模问题</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.7</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新关卡：“Walk Thru Fire（EZ）”</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.8</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更新了最新关卡：“When I Grow Up”
+2.修改了关卡“NO ONE YES MAN”的部分路线与钻石位置</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2_Milestones</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+1.更改了包名
+2.更新了最新关卡：“411Ψ892”
+3.修改了关卡：“When I Grow Up”的部分路线与收集物</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>0.2.9</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────
+更新了最新关卡：“梦 蚀（B版）”</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>Alpha测试阶段初期</span>
+        </div>
+        <div class="tree-child">
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>1.0.0Alpha_Milestones</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────────
+更新时间:
+2026.7.2
+─────────────
+版本归属:
+Alpha测试阶段初期
+─────────────
+更新日志:
+1.对关卡进行混淆
+2.将版本升级，具体包括但不限于UI以及编辑器
+3.增加了兼容性
+4.修复了部分bug
+5.修改命名规则
+6.修改机器版本号命名规则
+7.完善了对部分老旧设备的卡顿
+8.图标可正常显示
+9.更新了此条消息的显示样式，从之前的“版本号+日志”改为“版本号+更新时间+归属+日志+图片(?”
+10.修复了部分已知但无法说明的问题</div>
+            </div>
+          </div>
+          <div id="ver-101alpha" class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>1.0.1Alpha</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">─────────────
+更新时间:
+2026.7.4
+─────────────
+版本归属:
+Alpha测试阶段初期
+─────────────
+更新日志:
+1.更新了新关卡：“五年之约”</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tree-item level-1">
+    <div class="tree-title" onclick="toggle(this)">
+      <span class="arrow">→</span>
+      <span>关卡</span>
+    </div>
+    <div class="tree-child">
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>☆</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">Stereo Madness  1.8-2.4
+Welcome to Rolling History  1.2-1.6
+晴  1.5-2.1
+律动城市  1.5-1.8</div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>☆☆</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">Welcome to Rolling History2  2.2-2.5
+梦 蚀A  2.7-2.8</div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>☆☆☆</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">Walk Thru Fire(EZ)  3.7-4.2
+清晨  3.5-4.3
+空虚  3.4-3.9
+梦 蚀B  3.0-3.4</div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>☆☆☆☆</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">Monster  4.8-5.3
+旅程  4.5-5.2
+元旦  4.6-5.3
+海啸(差分)  4.0-4.7
+五年之约  4.2-4.9
+Plume  4.6-5.5
+Star  4.6-5.0
+Live fast  4.6-5.2
+除夕(差分)  4.8-5.3
+物理(差分)  4.8-5.3
+炎夏狂欢  4.9-5.4</div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>★★★★★</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">
+Alone IIII  5.6-6.0
+凌夏  5.5-6.3
+Back To Beautiful  5.3-5.7
+When I Grow Up  5.4-5.6
+Shut Up  5.6-5.8
+</div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>★★★★★★</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">TTTTTONE!  6.7-7.4
+Blasting Highway  6.8-7.5</div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>★★★★★★★(+)</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">Crystallize  9.2-9.9
+windy landscape  9.1-9.1
+NO ONE YES MAN  8.3-8.7
+411Ψ892  9.7-10.5</div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>周赛</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">Tally-Ho！1.5-1.9
+Portal To The Other Side  2.1-2.7
+摇滚音域   4.6-5.1
+Totally Tits  5.4-6.1
+晴天（考前押题）5.1-5.7</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tree-item level-1">
+    <div class="tree-title" onclick="toggle(this)">
+      <span class="arrow">→</span>
+      <span>制作者</span>
+    </div>
+    <div class="tree-child">
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>元老四人组</span>
+        </div>
+        <div class="tree-child">
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>ling_chen_awa</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">ling_chen_awa，总策划，2024.9.17(2026.4.19)加入</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>QAQA</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">QAQA，制作关卡，吉祥物，2026.4.22加入</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>小晴</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">小晴，质量检测，2026.4.19加入</div>
+            </div>
+          </div>
+          <div class="tree-item level-3">
+            <div class="tree-title" onclick="toggle(this)">
+              <span class="arrow">→</span>
+              <span>昀东双</span>
+            </div>
+            <div class="tree-child">
+              <div class="log-block">昀东双，执行，2025.12.24(2026.4.19)加入</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tree-item level-2">
+        <div class="tree-title" onclick="toggle(this)">
+          <span class="arrow">→</span>
+          <span>特别致谢</span>
+        </div>
+        <div class="tree-child">
+          <div class="log-block">感谢所有为本项目提供帮助、测试、素材支持的人员，名单持续更新中……</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="static-topic">
+    <h2>Rolling History简介</h2>
+    <hr>
+    <p>Rolling History（亦作《历史长河的变迁》，缩写RHI）是一款由猎豹米麦开发的3D电子游戏Rolling Sky而引申出的饭制。游戏中的世界由一个球，地面和障碍构成。</p>
+</div>
+<div class="static-topic">
+    <h2>技术与开发</h2>
+    <hr>
+    <p>除了基础游戏之外，玩家还可以通过多种方式自制。因为是IFE改出来的，因此可以自制新的关卡，甚至再创造更好的关卡供RHI收入！</p>
+</div>
+<script>
+function toggle(el){
+  let child = el.nextElementSibling;
+  let arrow = el.querySelector('.arrow');
+  if(child.classList.contains('open')){
+    child.classList.remove('open');
+    arrow.textContent = '→';
+  }else{
+    child.classList.add('open');
+    arrow.textContent = '↓';
+  }
+}
+function scrollToVersion(){
+    const historyWrap = document.querySelector('.tree-item.level-1 .tree-title');
+    const alphaWrap = document.querySelector('.tree-item.level-2:nth-child(3) .tree-title');
+    const targetTitle = document.querySelector('#ver-101alpha > .tree-title');
+    let hChild = historyWrap.nextElementSibling;
+    let hArrow = historyWrap.querySelector('.arrow');
+    hChild.classList.add('open');
+    hArrow.textContent = '↓';
+    let aChild = alphaWrap.nextElementSibling;
+    let aArrow = alphaWrap.querySelector('.arrow');
+    aChild.classList.add('open');
+    aArrow.textContent = '↓';
+    let tChild = targetTitle.nextElementSibling;
+    let tArrow = targetTitle.querySelector('.arrow');
+    tChild.classList.add('open');
+    tArrow.textContent = '↓';
+    setTimeout(()=>{
+        const logBlock = document.querySelector('#ver-101alpha .log-block');
+        logBlock.scrollIntoView({behavior:'smooth', block:'end'});
+    },100);
+}
+function getPureNum(str){
+    return str.replace(/[^0-9.]/g, '');
+}
+function matchVersionNum(input, targetText) {
+    const inputNum = getPureNum(input);
+    const targetNum = getPureNum(targetText);
+    if(inputNum.length === 0) return false;
+    return targetNum.includes(inputNum);
+}
+function matchEnglishId(input, targetText) {
+    const lowInput = input.toLowerCase().replace(/[^a-zA-Z]/g, '');
+    const lowTarget = targetText.toLowerCase().replace(/[^a-zA-Z]/g, '');
+    if(lowInput.length === 0) return false;
+    return lowTarget.includes(lowInput);
+}
+function matchChineseText(input, targetText) {
+    const chineseReg = /[\u4e00-\u9fa5]/g;
+    const inputChinese = input.match(chineseReg)?.join('') || '';
+    const targetChinese = targetText.match(chineseReg)?.join('') || '';
+    if(inputChinese.length === 0) return false;
+    return targetChinese.includes(inputChinese);
+}
+function parseLevelText(logStr){
+    const lines = logStr.split('\n').map(l=>l.trim()).filter(l=>l);
+    const levelList = [];
+    lines.forEach(line=>{
+        const splitIdx = line.lastIndexOf(' ');
+        if(splitIdx <= 0) return;
+        const name = line.slice(0, splitIdx).trim();
+        const range = line.slice(splitIdx+1).trim();
+        levelList.push({
+            name: name,
+            range: range,
+            full: `${name}｜定数区间：${range}`
+        });
+    });
+    return levelList;
+}
+function isKeywordMatch(keyword, title, logText) {
+    const fullText = title + ' ' + logText;
+    if(matchVersionNum(keyword, fullText)) return true;
+    if(matchEnglishId(keyword, fullText)) return true;
+    if(matchChineseText(keyword, fullText)) return true;
+    const lowKey = keyword.toLowerCase();
+    const lowFull = fullText.toLowerCase();
+    return lowFull.includes(lowKey);
+}
+const searchInput = document.getElementById('search-input');
+const searchBtn = document.getElementById('search-btn');
+const resultBox = document.getElementById('result-box');
+searchBtn.addEventListener('click', doSearch);
+searchInput.addEventListener('keydown', e=>{
+    if(e.key === 'Enter') doSearch();
+});
+function doSearch(){
+    let keyword = searchInput.value.trim();
+    resultBox.style.display = 'none';
+    if(!keyword) return;
+    const matchList = [];
+    const allLevel3Nodes = document.querySelectorAll('.tree-item.level-3');
+    allLevel3Nodes.forEach(node=>{
+        const titleDom = node.querySelector('.tree-title span:last-child');
+        const titleText = titleDom.innerText.trim();
+        const logDom = node.querySelector('.log-block');
+        const logText = logDom ? logDom.innerText : '';
+        let typeTag = '';
+        const parentLv1 = node.closest('.tree-item.level-1')?.querySelector('.tree-title span:last-child').innerText || '';
+        if(parentLv1 === '历史') typeTag = '<span class="search-tag tag-version">版本</span>';
+        else if(parentLv1 === '制作者') typeTag = '<span class="search-tag tag-author">制作者</span>';
+        if(isKeywordMatch(keyword, titleText, logText)){
+            matchList.push({
+                node: node,
+                display: `${typeTag}${titleText}`,
+                targetTitle: titleText
+            });
+        }
+    });
+    const level1LevelWrap = Array.from(document.querySelectorAll('.tree-item.level-1')).find(el=>{
+        return el.querySelector('.tree-title span:last-child').innerText === '关卡';
+    });
+    if(level1LevelWrap){
+        const starLv2Nodes = level1LevelWrap.querySelectorAll('.tree-item.level-2');
+        starLv2Nodes.forEach(starNode=>{
+            const logDom = starNode.querySelector('.log-block');
+            if(!logDom) return;
+            const logText = logDom.innerText;
+            const levelArr = parseLevelText(logText);
+            const starName = starNode.querySelector('.tree-title span:last-child').innerText;
+            levelArr.forEach(lev=>{
+                const pureNumOnly = /^\d+[.-]?\d*$/.test(keyword.trim());
+                if(pureNumOnly) return;
+                if(matchChineseText(keyword, lev.name) || matchEnglishId(keyword, lev.name)){
+                    matchList.push({
+                        node: starNode,
+                        display: `<span class="search-tag tag-level">关卡${starName}</span>${lev.full}`,
+                        targetTitle: starName
+                    });
+                }
+            });
+        });
+    }
+    if(matchList.length === 0){
+        resultBox.innerHTML = `<h4>未找到匹配内容</h4>`;
+    }else{
+        let html = `<h4>共找到 ${matchList.length} 条匹配结果：</h4>`;
+        matchList.forEach(item=>{
+            html += `<div class="search-item" data-target="${item.targetTitle}">${item.display}</div>`;
+        });
+        resultBox.innerHTML = html;
+        document.querySelectorAll('.search-item').forEach(item=>{
+            item.onclick = ()=> jumpToNode(item.dataset.target);
+        });
+    }
+    resultBox.style.display = 'block';
+}
+function jumpToNode(targetTitle){
+    let targetNode = Array.from(document.querySelectorAll('.tree-item.level-3'))
+        .find(n=>n.querySelector('.tree-title span:last-child').innerText === targetTitle);
+    if(!targetNode){
+        targetNode = Array.from(document.querySelectorAll('.tree-item.level-2')).find(el=>{
+            const t = el.querySelector('.tree-title span:last-child').innerText;
+            return t === targetTitle;
+        });
+    }
+    if(!targetNode) return;
+    let cur = targetNode;
+    while(cur){
+        const titleBar = cur.querySelector('.tree-title');
+        if(titleBar){
+            const childWrap = titleBar.nextElementSibling;
+            const arrow = titleBar.querySelector('.arrow');
+            if(!childWrap.classList.contains('open')){
+                childWrap.classList.add('open');
+                arrow.textContent = '↓';
+            }
+        }
+        cur = cur.parentElement.closest('.tree-item');
+    }
+    setTimeout(()=>{
+        targetNode.querySelector('.tree-title').scrollIntoView({behavior:'smooth', block:'center'});
+    }, 80);
+}
+</script>
+</body>
+</html>
